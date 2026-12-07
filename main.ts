@@ -1,12 +1,13 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// "Mio and the Moon Ferry" — a tiny point-and-click tale (Node 22, standard library only).
+// The game is this directory's game/ folder: plain static files a desktop browser loads
+// offline (game/index.html and its ES modules, no library and no network request). On a
+// storm night the great lamp of Moon Bay has gone out; Mio, the keeper's granddaughter,
+// must fetch the lamp oil, find the brass key, climb to the lamp room, polish the lens and
+// light the lamp before the Moon Ferry comes in — two painted scenes, a talking cat, a
+// two-object inventory and one unbroken chain of puzzles. This program hands the game in:
+// it copies game/ and screenshots/ from beside this file to /output, writes
+// /output/dossier.json, the summary the judge reads, with the vendored make.fun library,
+// and then runs the entry's own handover check below before it exits.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
@@ -49,6 +50,46 @@ try {
   // grader keeps a run's output from you, so a local run (above) is where you read this before you submit.
   console.error(refusalReport(out, 'game', caps, err));
   process.exitCode = 1;
+}
+
+// ---- this entry's own handover check ----
+// The dossier says what was handed in; this says whether the game can actually be played
+// from what was handed in. The ferry scene is painted from four pictures and the script
+// that runs both rooms, so each of them must have arrived, non-empty, beside index.html:
+// a copy step that quietly dropped one would otherwise hand in a lamp room with no lamp.
+// The check walks the copied tree once, counts what it finds, and names the first hole.
+const REQUIRED_GAME_FILES = [
+  'index.html',
+  'src/main.js',
+  'assets/scene-cottage.webp',
+  'assets/scene-lamp.webp',
+  'assets/mio.webp',
+  'assets/cat.webp',
+];
+if (!process.exitCode) {
+  const gameOut = join(out, 'game');
+  const missing = REQUIRED_GAME_FILES.filter((rel) => {
+    const path = join(gameOut, rel);
+    return !existsSync(path) || !lstatSync(path).isFile() || lstatSync(path).size === 0;
+  });
+  if (missing.length > 0) {
+    console.error(`main.ts: the handed-in game is incomplete: ${missing.map((rel) => `game/${rel}`).join(', ')} missing or empty`);
+    process.exitCode = 1;
+  } else {
+    let files = 0;
+    let bytes = 0;
+    const walk = (dir: string): void => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        if (e.isDirectory()) walk(join(dir, e.name));
+        else if (e.isFile()) {
+          files++;
+          bytes += lstatSync(join(dir, e.name)).size;
+        }
+      }
+    };
+    walk(gameOut);
+    console.error(`main.ts: "Mio and the Moon Ferry" handed in complete: ${files} game files, ${bytes.toLocaleString('en-US')} bytes, every picture the scenes are painted from in place.`);
+  }
 }
 
 // ---- dossier refusals: this block is the same in every make.fun game and app kit's main.ts ----
